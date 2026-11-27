@@ -1,5 +1,7 @@
 # citation-integrity
 
+[![ci](https://github.com/jyy2450879182/citation-integrity-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/jyy2450879182/citation-integrity-skill/actions/workflows/ci.yml)
+
 **Auditable citation management for agents.** A small, deterministic Skill that treats every citation as a ledger entry, so in-text numbering and the reference list are rendered from the same source of truth — and every change can be traced back to a sentence, a bibliography record and a reason.
 
 > 面向 Agent 的可审计引用管理 Skill：一份账本，两种渲染。给论断补引用、插入/删除后连锁重排编号、合并重复文献、转换 GB/T 7714-2015 与 APA 7、核验 DOI 与字段，并逐句留下“论断—来源”证据。正文编号与文末列表从同一份账本渲染，结构上不允许不同步。
