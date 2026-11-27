@@ -11,6 +11,10 @@ out/
 out-*/
 tmp-*/
 .selftest-*/
+.acl-*/
+t700/
+t755/
+tdef/
 
 .DS_Store
 Thumbs.db
