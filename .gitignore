@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# scratch output produced by the demo and the self test
+work/
+work-*/
+out/
+out-*/
+tmp-*/
+.selftest-*/
+
+.DS_Store
+Thumbs.db

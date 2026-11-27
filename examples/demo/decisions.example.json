@@ -1,0 +1,22 @@
+{
+  "style": "numeric",
+  "target": "gbt7714-2015",
+  "insertions": [
+    {
+      "sentence_id": "p005.s02",
+      "keys": ["zhang2021"],
+      "at": "sentence_end",
+      "note": "Tox21 平均 AUC 0.85 与 6.2 个百分点均取自该文摘要，示范“挂得对”"
+    }
+  ],
+  "merge_blocks": [],
+  "merge_forces": [],
+  "claim_verdicts": [
+    {
+      "sentence_id": "p003.s04",
+      "key": "li2022",
+      "verdict": "weak_overlap",
+      "reason": "综述覆盖图神经网络主题，但“较少讨论可复核性”这一判断需要人工确认"
+    }
+  ]
+}

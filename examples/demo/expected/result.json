@@ -1,0 +1,731 @@
+{
+  "case_id": "manuscript",
+  "status": {
+    "state": "ok",
+    "notes": [
+      "6 处论断—来源对应需要人工复核（不阻断交付）"
+    ]
+  },
+  "summary": "共 7 条文献、9 处引用；插入 1 处，去重 1 组，文献表重建 5 条；6 处论断对应关系需人工复核，1 条存在可疑字段。",
+  "outputs": {
+    "manuscript": "manuscript_edited.md",
+    "references": "references.md",
+    "bibliography": "references.bib",
+    "ledger": "ledger.json",
+    "changes": "changes.json",
+    "verification": "verification.json",
+    "report": "report.md",
+    "result": "result.json",
+    "check": "check.json"
+  },
+  "references": [
+    {
+      "number": 1,
+      "id": "gilmer2017",
+      "key": "gilmer2017",
+      "title": "Neural Message Passing for Quantum Chemistry",
+      "year": "2017",
+      "type": "inproceedings",
+      "doi": "",
+      "formatted": "GILMER J, SCHOENHOLZ S S, RILEY P F, et al. Neural Message Passing for Quantum Chemistry[C]//Proceedings of the 34th International Conference on Machine Learning. Sydney: PMLR, 2017: 1263-1272."
+    },
+    {
+      "number": 2,
+      "id": "goodfellow2016",
+      "key": "goodfellow2016",
+      "title": "Deep Learning",
+      "year": "2016",
+      "type": "book",
+      "doi": "",
+      "formatted": "GOODFELLOW I, BENGIO Y, COURVILLE A. Deep Learning[M]. Cambridge: MIT Press, 2016."
+    },
+    {
+      "number": 3,
+      "id": "zhang2021",
+      "key": "zhang2021",
+      "title": "Graph Neural Networks for Molecular Property Prediction",
+      "year": "2021",
+      "type": "article",
+      "doi": "10.1021/acs.jcim.0c01234",
+      "formatted": "ZHANG Y, LIU Q, WANG H. Graph Neural Networks for Molecular Property Prediction[J]. Journal of Chemical Information and Modeling, 2021, 61(3): 1123-1135. DOI: 10.1021/acs.jcim.0c01234."
+    },
+    {
+      "number": 4,
+      "id": "li2022",
+      "key": "li2022",
+      "title": "基于图神经网络的分子性质预测综述",
+      "year": "2022",
+      "type": "article",
+      "doi": "",
+      "formatted": "李华, 王强. 基于图神经网络的分子性质预测综述[J]. 化学进展, 2022, 34(5): 101-112."
+    },
+    {
+      "number": 5,
+      "id": "chen2016",
+      "key": "chen2016",
+      "title": "XGBoost: A Scalable Tree Boosting System",
+      "year": "2016",
+      "type": "inproceedings",
+      "doi": "10.1145/2939672.2939785",
+      "formatted": "CHEN T, GUESTRIN C. XGBoost: A Scalable Tree Boosting System[C]//Proceedings of the 22nd ACM SIGKDD International Conference on Knowledge Discovery and Data Mining. San Francisco: ACM, 2016: 785-794. DOI: 10.1145/2939672.2939785."
+    }
+  ],
+  "citations": [
+    {
+      "sentence_id": "p003.s01",
+      "kind": "numeric",
+      "inserted": false,
+      "entry_ids": [
+        "gilmer2017"
+      ],
+      "numbers": [
+        1
+      ],
+      "keys": [
+        "gilmer2017"
+      ]
+    },
+    {
+      "sentence_id": "p003.s02",
+      "kind": "numeric",
+      "inserted": false,
+      "entry_ids": [
+        "goodfellow2016"
+      ],
+      "numbers": [
+        2
+      ],
+      "keys": [
+        "goodfellow2016"
+      ]
+    },
+    {
+      "sentence_id": "p003.s03",
+      "kind": "numeric",
+      "inserted": false,
+      "entry_ids": [
+        "zhang2021"
+      ],
+      "numbers": [
+        3
+      ],
+      "keys": [
+        "zhang2021"
+      ]
+    },
+    {
+      "sentence_id": "p003.s04",
+      "kind": "numeric",
+      "inserted": false,
+      "entry_ids": [
+        "li2022"
+      ],
+      "numbers": [
+        4
+      ],
+      "keys": [
+        "li2022"
+      ]
+    },
+    {
+      "sentence_id": "p005.s02",
+      "kind": "inserted",
+      "inserted": true,
+      "entry_ids": [
+        "zhang2021"
+      ],
+      "numbers": [
+        3
+      ],
+      "keys": [
+        "zhang2021"
+      ]
+    },
+    {
+      "sentence_id": "p006.s01",
+      "kind": "numeric",
+      "inserted": false,
+      "entry_ids": [
+        "zhang2021"
+      ],
+      "numbers": [
+        3
+      ],
+      "keys": [
+        "zhang2021"
+      ]
+    },
+    {
+      "sentence_id": "p008.s01",
+      "kind": "numeric",
+      "inserted": false,
+      "entry_ids": [
+        "chen2016"
+      ],
+      "numbers": [
+        5
+      ],
+      "keys": [
+        "chen2016"
+      ]
+    },
+    {
+      "sentence_id": "p008.s02",
+      "kind": "numeric",
+      "inserted": false,
+      "entry_ids": [
+        "zhang2021"
+      ],
+      "numbers": [
+        3
+      ],
+      "keys": [
+        "zhang2021"
+      ]
+    },
+    {
+      "sentence_id": "p009.s01",
+      "kind": "numeric",
+      "inserted": false,
+      "entry_ids": [
+        "chen2016"
+      ],
+      "numbers": [
+        5
+      ],
+      "keys": [
+        "chen2016"
+      ]
+    }
+  ],
+  "verification": [
+    {
+      "id": "zhang2021",
+      "key": "zhang2021",
+      "title": "Graph Neural Networks for Molecular Property Prediction",
+      "doi": "10.1021/acs.jcim.0c01234",
+      "state": "syntax-ok",
+      "issues": [],
+      "online": {
+        "status": "skipped",
+        "reason": "offline mode"
+      }
+    },
+    {
+      "id": "li2022",
+      "key": "li2022",
+      "title": "基于图神经网络的分子性质预测综述",
+      "doi": "",
+      "state": "unverified",
+      "issues": [
+        {
+          "level": "info",
+          "code": "unverifiable",
+          "message": "无 DOI/URL，离线无法核验真实性"
+        }
+      ],
+      "online": {
+        "status": "skipped",
+        "reason": "offline mode"
+      }
+    },
+    {
+      "id": "gilmer2017",
+      "key": "gilmer2017",
+      "title": "Neural Message Passing for Quantum Chemistry",
+      "doi": "",
+      "state": "unverified",
+      "issues": [
+        {
+          "level": "info",
+          "code": "unverifiable",
+          "message": "无 DOI/URL，离线无法核验真实性"
+        }
+      ],
+      "online": {
+        "status": "skipped",
+        "reason": "offline mode"
+      }
+    },
+    {
+      "id": "goodfellow2016",
+      "key": "goodfellow2016",
+      "title": "Deep Learning",
+      "doi": "",
+      "state": "unverified",
+      "issues": [
+        {
+          "level": "info",
+          "code": "unverifiable",
+          "message": "无 DOI/URL，离线无法核验真实性"
+        }
+      ],
+      "online": {
+        "status": "skipped",
+        "reason": "offline mode"
+      }
+    },
+    {
+      "id": "chen2016",
+      "key": "chen2016",
+      "title": "XGBoost: A Scalable Tree Boosting System",
+      "doi": "10.1145/2939672.2939785",
+      "state": "syntax-ok",
+      "issues": [],
+      "online": {
+        "status": "skipped",
+        "reason": "offline mode"
+      }
+    },
+    {
+      "id": "du2023",
+      "key": "du2023",
+      "title": "A Survey of Graph Transformers",
+      "doi": "10.1109/tpami.2023.0000001",
+      "state": "syntax-ok",
+      "issues": [],
+      "online": {
+        "status": "skipped",
+        "reason": "offline mode"
+      }
+    },
+    {
+      "id": "fake2023",
+      "key": "fake2023",
+      "title": "Unpublished Results on Molecular Graphs",
+      "doi": "10.5555/fake.2023.001",
+      "state": "suspect",
+      "issues": [
+        {
+          "level": "warn",
+          "code": "doi-test-prefix",
+          "message": "DOI 使用了示例/测试前缀，疑似占位"
+        }
+      ],
+      "online": {
+        "status": "skipped",
+        "reason": "offline mode"
+      }
+    }
+  ],
+  "duplicates": [
+    {
+      "canonical": "zhang2021",
+      "keys": [
+        "zhang2021",
+        "zhang2020arxiv"
+      ],
+      "titles": [
+        "Graph Neural Networks for Molecular Property Prediction",
+        "Graph neural networks for molecular property prediction"
+      ],
+      "evidence": [
+        "标题相似度 1.00 ≥ 0.90，第一作者同为 zhang，年份相差 ≤ 1"
+      ],
+      "merged_from": [
+        "zhang2020arxiv"
+      ]
+    }
+  ],
+  "changes": [
+    {
+      "type": "renumber-citation",
+      "sentence_id": "p003.s01",
+      "before": "[3]",
+      "after": "[1]",
+      "entry_ids": [
+        "gilmer2017"
+      ]
+    },
+    {
+      "type": "renumber-citation",
+      "sentence_id": "p003.s02",
+      "before": "[4]",
+      "after": "[2]",
+      "entry_ids": [
+        "goodfellow2016"
+      ]
+    },
+    {
+      "type": "renumber-citation",
+      "sentence_id": "p003.s03",
+      "before": "[1]",
+      "after": "[3]",
+      "entry_ids": [
+        "zhang2021"
+      ]
+    },
+    {
+      "type": "renumber-citation",
+      "sentence_id": "p003.s04",
+      "before": "[2]",
+      "after": "[4]",
+      "entry_ids": [
+        "li2022"
+      ]
+    },
+    {
+      "type": "insert-citation",
+      "sentence_id": "p005.s02",
+      "after": "[3]",
+      "keys": [
+        "zhang2021"
+      ],
+      "note": "Tox21 平均 AUC 0.85 与 6.2 个百分点均取自该文摘要，示范“挂得对”"
+    },
+    {
+      "type": "renumber-citation",
+      "sentence_id": "p006.s01",
+      "before": "[5]",
+      "after": "[3]",
+      "entry_ids": [
+        "zhang2021"
+      ]
+    },
+    {
+      "type": "renumber-citation",
+      "sentence_id": "p008.s01",
+      "before": "[6]",
+      "after": "[5]",
+      "entry_ids": [
+        "chen2016"
+      ]
+    },
+    {
+      "type": "renumber-citation",
+      "sentence_id": "p008.s02",
+      "before": "[1,5]",
+      "after": "[3]",
+      "entry_ids": [
+        "zhang2021"
+      ]
+    },
+    {
+      "type": "renumber-citation",
+      "sentence_id": "p009.s01",
+      "before": "[6]",
+      "after": "[5]",
+      "entry_ids": [
+        "chen2016"
+      ]
+    },
+    {
+      "type": "rebuild-reference-list",
+      "count": 5,
+      "target": "gbt7714-2015"
+    }
+  ],
+  "uncertainties": [
+    "论断 p003.s01 与所引 gilmer2017：no_overlap（与条目词面覆盖 0.00）",
+    "论断 p003.s02 与所引 goodfellow2016：no_overlap（与条目词面覆盖 0.00）",
+    "论断 p003.s04 与所引 li2022：weak_overlap（综述覆盖图神经网络主题，但“较少讨论可复核性”这一判断需要人工确认）",
+    "论断 p008.s01 与所引 chen2016：weak_overlap（词面覆盖仅 0.14）",
+    "论断 p008.s02 与所引 zhang2021：no_overlap（与条目词面覆盖 0.00）",
+    "论断 p009.s01 与所引 chen2016：no_overlap（与条目词面覆盖 0.00）",
+    "条目 fake2023 存在核验问题：",
+    "文献库中 2 条未被正文引用（已从文献表移除，可按需保留）"
+  ],
+  "metrics": {
+    "entries_total": 7,
+    "entries_cited": 5,
+    "entries_uncited": 2,
+    "citations_total": 9,
+    "citations_inserted": 1,
+    "duplicate_clusters": 1,
+    "missing_entries": 0,
+    "review_required": 6
+  },
+  "warnings": [],
+  "claim_candidates": [
+    {
+      "sentence_id": "p005.s01",
+      "auto_key": "zhang2021",
+      "top": [
+        {
+          "key": "zhang2021",
+          "id": "zhang2021",
+          "score": 0.667,
+          "signals": {
+            "method": "bilingual-lexicon + token coverage v1",
+            "score": 0.667,
+            "coverage": 0.667,
+            "dice": 0.364,
+            "title_coverage": 0.111,
+            "overlap": [
+              "esol",
+              "evaluate",
+              "message",
+              "network",
+              "passing",
+              "tox21"
+            ],
+            "language_gap": false
+          }
+        },
+        {
+          "key": "gilmer2017",
+          "id": "gilmer2017",
+          "score": 0.229,
+          "signals": {
+            "method": "bilingual-lexicon + token coverage v1",
+            "score": 0.229,
+            "coverage": 0.222,
+            "dice": 0.286,
+            "title_coverage": 0.222,
+            "overlap": [
+              "message",
+              "passing"
+            ],
+            "language_gap": false
+          }
+        },
+        {
+          "key": "li2022",
+          "id": "li2022",
+          "score": 0.069,
+          "signals": {
+            "method": "bilingual-lexicon + token coverage v1",
+            "score": 0.069,
+            "coverage": 0.069,
+            "dice": 0.073,
+            "title_coverage": 0.069,
+            "overlap": [
+              "network",
+              "网络"
+            ],
+            "language_gap": false
+          }
+        }
+      ]
+    },
+    {
+      "sentence_id": "p005.s02",
+      "auto_key": "zhang2021",
+      "top": [
+        {
+          "key": "zhang2021",
+          "id": "zhang2021",
+          "score": 0.857,
+          "signals": {
+            "method": "bilingual-lexicon + token coverage v1",
+            "score": 0.857,
+            "coverage": 0.857,
+            "dice": 0.387,
+            "title_coverage": 0.0,
+            "overlap": [
+              "0.85",
+              "6.2",
+              "auc",
+              "baseline",
+              "model",
+              "tox21"
+            ],
+            "language_gap": false
+          }
+        }
+      ]
+    }
+  ],
+  "support": [
+    {
+      "sentence_id": "p003.s01",
+      "sentence": "分子性质预测是药物发现与材料筛选中的基础任务[3]。",
+      "key": "gilmer2017",
+      "score": 0.0,
+      "signals": {
+        "method": "bilingual-lexicon + token coverage v1",
+        "score": 0.0,
+        "coverage": 0.0,
+        "dice": 0.0,
+        "title_coverage": 0.0,
+        "overlap": [],
+        "language_gap": false
+      },
+      "verdict": "no_overlap",
+      "reason": "与条目词面覆盖 0.00",
+      "source": "heuristic"
+    },
+    {
+      "sentence_id": "p003.s02",
+      "sentence": "传统的定量构效关系方法依赖人工设计的分子指纹，难以刻画长程相互作用[4]。",
+      "key": "goodfellow2016",
+      "score": 0.0,
+      "signals": {
+        "method": "bilingual-lexicon + token coverage v1",
+        "score": 0.0,
+        "coverage": 0.0,
+        "dice": 0.0,
+        "title_coverage": 0.0,
+        "overlap": [],
+        "language_gap": false
+      },
+      "verdict": "no_overlap",
+      "reason": "与条目词面覆盖 0.00",
+      "source": "heuristic"
+    },
+    {
+      "sentence_id": "p003.s03",
+      "sentence": "近年来，图神经网络把分子表示为原子—键图，并通过消息传递学习结构表征，在多个基准上取得了显著进展[1]。",
+      "key": "zhang2021",
+      "score": 0.333,
+      "signals": {
+        "method": "bilingual-lexicon + token coverage v1",
+        "score": 0.333,
+        "coverage": 0.333,
+        "dice": 0.286,
+        "title_coverage": 0.222,
+        "overlap": [
+          "graph",
+          "message",
+          "molecular",
+          "network",
+          "neural",
+          "passing"
+        ],
+        "language_gap": false
+      },
+      "verdict": "partial_overlap",
+      "reason": "词面覆盖 0.33",
+      "source": "heuristic"
+    },
+    {
+      "sentence_id": "p003.s04",
+      "sentence": "然而，现有综述多聚焦于模型结构，较少讨论引用来源与实验设置的可复核性[2]。",
+      "key": "li2022",
+      "score": 0.07,
+      "signals": {
+        "method": "bilingual-lexicon + token coverage v1",
+        "score": 0.07,
+        "coverage": 0.07,
+        "dice": 0.087,
+        "title_coverage": 0.07,
+        "overlap": [
+          "review",
+          "survey",
+          "综述"
+        ],
+        "language_gap": false
+      },
+      "verdict": "weak_overlap",
+      "reason": "综述覆盖图神经网络主题，但“较少讨论可复核性”这一判断需要人工确认",
+      "source": "agent"
+    },
+    {
+      "sentence_id": "p005.s02",
+      "sentence": "模型在 Tox21 上的平均 AUC 达到 0.85，较随机森林基线提高 6.2 个百分点。",
+      "key": "zhang2021",
+      "score": 0.857,
+      "signals": {
+        "method": "bilingual-lexicon + token coverage v1",
+        "score": 0.857,
+        "coverage": 0.857,
+        "dice": 0.387,
+        "title_coverage": 0.0,
+        "overlap": [
+          "0.85",
+          "6.2",
+          "auc",
+          "baseline",
+          "model",
+          "tox21"
+        ],
+        "language_gap": false
+      },
+      "verdict": "strong_overlap",
+      "reason": "词面覆盖 0.86",
+      "source": "heuristic"
+    },
+    {
+      "sentence_id": "p006.s01",
+      "sentence": "消息传递的每一层可以写成“聚合—更新”两步：节点先聚合邻居表示，再与自身表示融合[5]。",
+      "key": "zhang2021",
+      "score": 0.25,
+      "signals": {
+        "method": "bilingual-lexicon + token coverage v1",
+        "score": 0.25,
+        "coverage": 0.25,
+        "dice": 0.125,
+        "title_coverage": 0.0,
+        "overlap": [
+          "message",
+          "passing"
+        ],
+        "language_gap": false
+      },
+      "verdict": "partial_overlap",
+      "reason": "词面覆盖 0.25",
+      "source": "heuristic"
+    },
+    {
+      "sentence_id": "p008.s01",
+      "sentence": "如表 1 所示，GNN 在 ESOL 上的 RMSE 为 1.12，优于 XGBoost 的 1.35[6]。",
+      "key": "chen2016",
+      "score": 0.143,
+      "signals": {
+        "method": "bilingual-lexicon + token coverage v1",
+        "score": 0.143,
+        "coverage": 0.143,
+        "dice": 0.167,
+        "title_coverage": 0.143,
+        "overlap": [
+          "xgboost"
+        ],
+        "language_gap": false
+      },
+      "verdict": "weak_overlap",
+      "reason": "词面覆盖仅 0.14",
+      "source": "heuristic"
+    },
+    {
+      "sentence_id": "p008.s02",
+      "sentence": "这一结果与已有报道一致[1,5]。",
+      "key": "zhang2021",
+      "score": 0.0,
+      "signals": {
+        "method": "bilingual-lexicon + token coverage v1",
+        "score": 0.0,
+        "coverage": 0.0,
+        "dice": 0.0,
+        "title_coverage": 0.0,
+        "overlap": [],
+        "language_gap": false
+      },
+      "verdict": "no_overlap",
+      "reason": "与条目词面覆盖 0.00",
+      "source": "heuristic"
+    },
+    {
+      "sentence_id": "p009.s01",
+      "sentence": "Message passing is the core inductive bias of graph neural networks [6].",
+      "key": "chen2016",
+      "score": 0.0,
+      "signals": {
+        "method": "bilingual-lexicon + token coverage v1",
+        "score": 0.0,
+        "coverage": 0.0,
+        "dice": 0.0,
+        "title_coverage": 0.0,
+        "overlap": [],
+        "language_gap": false
+      },
+      "verdict": "no_overlap",
+      "reason": "与条目词面覆盖 0.00",
+      "source": "heuristic"
+    }
+  ],
+  "check": {
+    "ok": true,
+    "problems": [],
+    "warnings": []
+  },
+  "source": {
+    "manuscript": "manuscript.md",
+    "libraries": [
+      "library.bib"
+    ],
+    "manuscript_format": "markdown",
+    "style": "numeric",
+    "target": "gbt7714-2015",
+    "mode": "apply"
+  }
+}
