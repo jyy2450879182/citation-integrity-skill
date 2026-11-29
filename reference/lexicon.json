@@ -1,0 +1,371 @@
+{
+ "version": 1,
+ "description": "Bilingual concept bridge for claim-source lexical overlap. English stems are matched against title/abstract tokens; this is retrieval evidence, not semantic entailment.",
+ "terms": {
+  "图神经网络": [
+   "graph",
+   "neural",
+   "network",
+   "gnn"
+  ],
+  "神经网络": [
+   "neural",
+   "network"
+  ],
+  "深度学习": [
+   "deep",
+   "learning"
+  ],
+  "机器学习": [
+   "machine",
+   "learning"
+  ],
+  "分子": [
+   "molecule",
+   "molecular"
+  ],
+  "性质": [
+   "property"
+  ],
+  "预测": [
+   "prediction",
+   "predict"
+  ],
+  "药物": [
+   "drug"
+  ],
+  "发现": [
+   "discovery"
+  ],
+  "材料": [
+   "material"
+  ],
+  "筛选": [
+   "screening"
+  ],
+  "量子": [
+   "quantum"
+  ],
+  "化学": [
+   "chemistry",
+   "chemical"
+  ],
+  "原子": [
+   "atom",
+   "atomic"
+  ],
+  "化学键": [
+   "bond"
+  ],
+  "图": [
+   "graph"
+  ],
+  "节点": [
+   "node"
+  ],
+  "边": [
+   "edge"
+  ],
+  "消息传递": [
+   "message",
+   "passing"
+  ],
+  "表示": [
+   "representation",
+   "represent"
+  ],
+  "学习": [
+   "learning",
+   "learn"
+  ],
+  "特征": [
+   "feature"
+  ],
+  "结构": [
+   "structure",
+   "structural"
+  ],
+  "模型": [
+   "model"
+  ],
+  "方法": [
+   "method"
+  ],
+  "实验": [
+   "experiment",
+   "experimental"
+  ],
+  "数据": [
+   "data",
+   "dataset"
+  ],
+  "数据集": [
+   "dataset"
+  ],
+  "结果": [
+   "result"
+  ],
+  "性能": [
+   "performance"
+  ],
+  "准确": [
+   "accuracy",
+   "accurate"
+  ],
+  "误差": [
+   "error"
+  ],
+  "训练": [
+   "training",
+   "train"
+  ],
+  "测试": [
+   "test"
+  ],
+  "评估": [
+   "evaluation",
+   "evaluate"
+  ],
+  "基准": [
+   "benchmark"
+  ],
+  "综述": [
+   "review",
+   "survey"
+  ],
+  "引用": [
+   "citation",
+   "cite"
+  ],
+  "来源": [
+   "source"
+  ],
+  "可复核": [
+   "reproducib",
+   "reproduc"
+  ],
+  "证据": [
+   "evidence"
+  ],
+  "基线": [
+   "baseline"
+  ],
+  "提高": [
+   "improv"
+  ],
+  "降低": [
+   "reduc"
+  ],
+  "显著": [
+   "significant"
+  ],
+  "优于": [
+   "outperform"
+  ],
+  "比较": [
+   "compar"
+  ],
+  "分析": [
+   "analy"
+  ],
+  "影响": [
+   "impact",
+   "effect"
+  ],
+  "相关性": [
+   "correlation"
+  ],
+  "泛化": [
+   "generaliz"
+  ],
+  "鲁棒": [
+   "robust"
+  ],
+  "参数": [
+   "parameter"
+  ],
+  "优化": [
+   "optimiz"
+  ],
+  "损失": [
+   "loss"
+  ],
+  "函数": [
+   "function"
+  ],
+  "算法": [
+   "algorithm"
+  ],
+  "框架": [
+   "framework"
+  ],
+  "任务": [
+   "task"
+  ],
+  "领域": [
+   "domain",
+   "field"
+  ],
+  "网络": [
+   "network"
+  ],
+  "聚合": [
+   "aggregat"
+  ],
+  "更新": [
+   "update"
+  ],
+  "层": [
+   "layer"
+  ],
+  "空间": [
+   "space",
+   "spatial"
+  ],
+  "时间": [
+   "temporal",
+   "time"
+  ],
+  "序列": [
+   "sequence"
+  ],
+  "文本": [
+   "text"
+  ],
+  "图像": [
+   "image"
+  ],
+  "语言": [
+   "language"
+  ],
+  "知识": [
+   "knowledge"
+  ],
+  "推理": [
+   "reasoning"
+  ],
+  "生成": [
+   "generat"
+  ],
+  "分类": [
+   "classification",
+   "classif"
+  ],
+  "回归": [
+   "regression"
+  ],
+  "聚类": [
+   "cluster"
+  ],
+  "注意力": [
+   "attention"
+  ],
+  "变换": [
+   "transformer"
+  ],
+  "卷积": [
+   "convolution"
+  ],
+  "循环": [
+   "recurrent"
+  ],
+  "编码": [
+   "encod"
+  ],
+  "解码": [
+   "decod"
+  ],
+  "嵌入": [
+   "embedding"
+  ],
+  "向量": [
+   "vector"
+  ],
+  "矩阵": [
+   "matrix"
+  ],
+  "张量": [
+   "tensor"
+  ],
+  "概率": [
+   "probabil"
+  ],
+  "分布": [
+   "distribution"
+  ],
+  "统计": [
+   "statistic"
+  ],
+  "样本": [
+   "sample"
+  ],
+  "标注": [
+   "annotat",
+   "label"
+  ],
+  "监督": [
+   "supervis"
+  ],
+  "强化": [
+   "reinforcement"
+  ],
+  "奖励": [
+   "reward"
+  ],
+  "策略": [
+   "policy",
+   "strateg"
+  ],
+  "搜索": [
+   "search"
+  ],
+  "推荐": [
+   "recommend"
+  ],
+  "用户": [
+   "user"
+  ],
+  "系统": [
+   "system"
+  ],
+  "工具": [
+   "tool"
+  ],
+  "平台": [
+   "platform"
+  ],
+  "文档": [
+   "document"
+  ],
+  "写作": [
+   "writing"
+  ],
+  "学术": [
+   "academic"
+  ],
+  "期刊": [
+   "journal"
+  ],
+  "论文": [
+   "paper"
+  ],
+  "作者": [
+   "author"
+  ],
+  "年份": [
+   "year"
+  ],
+  "卷": [
+   "volume"
+  ],
+  "期": [
+   "issue"
+  ],
+  "页码": [
+   "page"
+  ],
+  "出版": [
+   "publish"
+  ]
+ }
+}

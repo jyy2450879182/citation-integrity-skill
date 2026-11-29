@@ -139,7 +139,7 @@ scripts/cite_ops.py       账本：去重、绑定、插入、编号、核验、
 scripts/cite_render.py    GB/T 7714-2015、APA 7、成品与 result.json
 scripts/selftest.py       端到端断言
 tests/                    单元测试
-reference/lexicon.tsv     112 组中英概念桥（可审计、可扩展）
+reference/lexicon.json     112 组中英概念桥（可审计、可扩展）
 examples/demo/            可复现的最小案例（非正式答案）
 ```
 

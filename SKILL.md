@@ -147,7 +147,7 @@ python3 scripts/cite.py auto --case /input/case.json --out /app/output
 
 ## 论断—来源核对（词面证据，不是真值判断）
 
-中文稿件引英文文献时，用 `reference/lexicon.tsv` 的 112 组中英概念桥做词面覆盖：
+中文稿件引英文文献时，用 `reference/lexicon.json` 的 112 组中英概念桥做词面覆盖：
 
 - `strong_overlap` ≥ 0.45：标题/摘要词面覆盖较高；
 - `partial_overlap` ≥ 0.22；`weak_overlap` ≥ 0.08；

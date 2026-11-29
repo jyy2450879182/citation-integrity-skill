@@ -17,6 +17,7 @@ Design rules enforced here:
 """
 
 import hashlib
+import json
 import os
 import re
 import urllib.error
@@ -481,8 +482,10 @@ _TOKEN_CACHE = {}
 
 
 def load_lexicon():
-    """Load the small bilingual concept bridge (reference/lexicon.tsv).
+    """Load the bilingual concept bridge (reference/lexicon.json).
 
+    JSON is the shipped format because the evaluation platform rejects .tsv
+    Skill resources; the older .tsv is still accepted locally as a fallback.
     Multi-word English phrases are expanded to individual words so they can
     match an entry whose text is tokenised word by word.
     """
@@ -490,10 +493,24 @@ def load_lexicon():
     if _LEXICON is not None:
         return _LEXICON
     _LEXICON = {}
-    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..",
-                        "reference", "lexicon.tsv")
+    base = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "reference")
+    json_path = os.path.join(base, "lexicon.json")
+    tsv_path = os.path.join(base, "lexicon.tsv")
+    if os.path.isfile(json_path):
+        try:
+            with open(json_path, "r", encoding="utf-8") as handle:
+                data = json.load(handle)
+            terms = data.get("terms", data) if isinstance(data, dict) else {}
+            for term, values in terms.items():
+                words = []
+                for item in values if isinstance(values, list) else [values]:
+                    words.extend(w.strip().lower() for w in str(item).split() if w.strip())
+                _LEXICON[str(term).strip()] = list(dict.fromkeys(words))
+        except (OSError, ValueError):
+            _LEXICON = {}
+        return _LEXICON
     try:
-        with open(path, "r", encoding="utf-8") as handle:
+        with open(tsv_path, "r", encoding="utf-8") as handle:
             for line in handle:
                 line = line.strip()
                 if not line or line.startswith("#") or "\t" not in line:

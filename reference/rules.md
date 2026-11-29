@@ -97,7 +97,7 @@
 
 ## 6 论断—来源词面证据
 
-1. 中文稿件引英文文献时，用 `reference/lexicon.tsv` 把中文概念映射为英文词（如 图神经网络 → graph/neural/network），再与条目标题、摘要求词面覆盖。
+1. 中文稿件引英文文献时，用 `reference/lexicon.json` 把中文概念映射为英文词（如 图神经网络 → graph/neural/network），再与条目标题、摘要求词面覆盖。
 2. 覆盖 = `|主张词元 ∩ 条目词元| / |主张词元|`；另算 Dice 系数，取 `max(coverage, 0.8×dice)`，作者姓氏出现在句中加 0.1。
 3. 数字（`0.85`、`6.2`、`85%`）作为高区分度词元参与匹配。
 4. 判定：`strong_overlap` ≥0.45；`partial_overlap` ≥0.22；`weak_overlap` ≥0.08；`no_overlap` <0.08；中英无法桥接为 `cannot_assess`；条目缺失为 `unverified`。
