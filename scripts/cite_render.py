@@ -9,6 +9,7 @@ Both the in-text markers and the reference list are computed from the same
 """
 
 import json
+import os
 import re
 
 import cite_core as C
@@ -430,7 +431,9 @@ def build_result(case_id, status, ledger, verification, changes, outputs,
         "status": status,
         "summary": summary,
         "outputs": outputs,
-        "references": references,
+        # the *file* references.md is mapped to top-level ``references`` by
+        # apply_contract(); the structured records stay here so nothing is lost
+        "reference_entries": references,
         "citations": citation_view,
         "verification": verification,
         "duplicates": ledger["clusters"],
@@ -456,37 +459,208 @@ def build_result(case_id, status, ledger, verification, changes, outputs,
     return result
 
 
-def apply_contract(result, case, outputs):
-    """Copy every output_contract field into result.json (honest best effort)."""
+# ---------------------------------------------------------------------------
+# output_contract
+# ---------------------------------------------------------------------------
+
+#: suffixes that turn a top-level result string into a verifiable artifact path
+CONTRACT_FILE_EXTS = (".md", ".markdown", ".json", ".txt", ".docx", ".tex")
+
+#: structured result fields that are never replaced by a contract path; when a
+#: contract reuses one of these names the conflict is recorded instead.
+STRUCTURAL_RESULT_FIELDS = {
+    "case_id", "status", "outputs", "evidence", "uncertainties",
+    "contract", "contract_notes", "contract_unmapped",
+}
+
+#: default deliverables exposed at the top level even without any contract
+DEFAULT_CONTRACT_FIELDS = {
+    "manuscript": "manuscript",
+    "references": "references",
+    "change_log": "changes",
+    "summary": "summary",
+    "result": "result",
+}
+
+#: keyword -> outputs key; order matters (more specific keywords first)
+_CONTRACT_TARGETS = (
+    (("verif", "校验", "核验"), "verification"),
+    (("bibliograph", "reference", "bib", "ref", "文献", "引用"), "references"),
+    (("manuscript", "draft", "paper", "article", "document", "text",
+      "稿件", "正文", "论文", "手稿"), "manuscript"),
+    (("ledger", "账本"), "ledger"),
+    (("change", "diff", "change_log", "修改", "改动", "变动", "变更"), "changes"),
+    (("check", "自检"), "check"),
+    (("report", "报告"), "report"),
+    (("result", "json", "结果", "数据"), "result"),
+)
+
+
+def _contract_list_fields(items):
+    """Field names from a contract list (strings or ``{"name": ...}`` objects)."""
+    fields = []
+    for item in items:
+        if isinstance(item, str):
+            fields.append(item)
+        elif isinstance(item, dict):
+            for name in ("name", "field", "key", "output", "id"):
+                if isinstance(item.get(name), str) and item.get(name):
+                    fields.append(item[name])
+                    break
+    return fields
+
+
+CONTRACT_WRAPPERS = ("required", "fields", "files", "outputs", "deliverables")
+
+
+def contract_fields(case):
+    """Return every field name declared in ``case.output_contract``.
+
+    The contract may be a dict (field names are the keys) or a list whose items
+    are strings or objects with a ``name`` / ``field`` / ``key`` / ``output`` /
+    ``id`` member.  A single ``required`` / ``fields`` / ``files`` / ``outputs``
+    / ``deliverables`` wrapper is expanded.  Duplicates are dropped, order is
+    preserved.
+    """
     contract = {}
     if isinstance(case, dict):
         contract = case.get("output_contract") or case.get("outputs_contract") or {}
     fields = []
     if isinstance(contract, dict):
-        fields = list(contract.keys())
+        fields = [str(key) for key in contract.keys()]
+        if len(fields) == 1 and fields[0].strip().lower() in CONTRACT_WRAPPERS:
+            inner = contract[list(contract.keys())[0]]
+            if isinstance(inner, dict):
+                fields = [str(key) for key in inner.keys()]
+            elif isinstance(inner, list):
+                fields = _contract_list_fields(inner)
     elif isinstance(contract, list):
-        fields = [str(f.get("name", f)) if isinstance(f, dict) else str(f) for f in contract]
-    values, unmapped = {}, []
+        fields = _contract_list_fields(contract)
+    out = []
     for field in fields:
-        low = field.lower()
-        value = None
-        if any(k in low for k in ("manuscript", "draft", "article", "document", "text", "稿件", "正文")):
-            value = outputs.get("manuscript")
-        elif any(k in low for k in ("ref", "bibliograph", "cite", "文献", "引用")):
-            value = outputs.get("references")
-        elif any(k in low for k in ("log", "change", "diff", "修改", "变动")):
-            value = outputs.get("changes")
-        elif any(k in low for k in ("summary", "report", "summary_md", "摘要", "报告")):
-            value = outputs.get("report")
-        elif any(k in low for k in ("json", "result", "data", "数据")):
-            value = outputs.get("result")
-        if value is None:
+        field = str(field).strip()
+        if field and field not in out:
+            out.append(field)
+    return out
+
+
+def _contract_key(field):
+    return re.sub(r"[^a-z0-9]+", "_", str(field).lower()).strip("_")
+
+
+def map_contract_field(field, outputs):
+    """Map a contract field name to a key of *outputs*; ``None`` if unknown."""
+    key = _contract_key(field)
+    if key and key in outputs and outputs.get(key):
+        return key
+    low, raw = str(field).lower(), str(field)
+    for keywords, target in _CONTRACT_TARGETS:
+        if not outputs.get(target):
+            continue
+        for keyword in keywords:
+            if keyword in low or keyword in raw:
+                return target
+    return None
+
+
+def _existing_file(out_dir, path):
+    """True when *path* is a non-empty artifact that exists (or is result.json)."""
+    if not path:
+        return False
+    if path == "result.json":
+        # written right after the contract is applied
+        return True
+    if out_dir is None:
+        return True
+    return os.path.isfile(os.path.join(out_dir, path.replace("/", os.sep)))
+
+
+def _fallback_path(outputs, out_dir):
+    for candidate in (outputs.get("report"), "report.md",
+                      outputs.get("references"), "references.md"):
+        if _existing_file(out_dir, candidate):
+            return candidate
+    return "result.json"
+
+
+def apply_contract(result, case, outputs, out_dir=None):
+    """Copy every ``output_contract`` field to the top level of *result*.
+
+    Behaviour, in order:
+
+    1. five default deliverables (``manuscript``, ``references``,
+       ``change_log``, ``summary``, ``result``) are exposed at the top level as
+       soon as real artifacts exist, so a reader never has to dig into
+       ``outputs``;
+    2. every field declared by ``case.output_contract`` is written to the top
+       level next to ``case_id``/``status``/``outputs`` -- not hidden inside a
+       ``contract`` sub-object;
+    3. a field that cannot be mapped is pointed at an existing fallback file
+       and explained in ``contract_notes``; ``null`` is never written;
+    4. structured fields (``status``, ``evidence`` ...) keep their structured
+       value when a contract reuses their name; the conflict is noted.
+    """
+    fields = contract_fields(case)
+    mapping, notes, unmapped = {}, {}, []
+
+    # 1) default top-level deliverables, only when the run produced artwork
+    defaults = {}
+    for name in ("manuscript", "references", "change_log"):
+        target = DEFAULT_CONTRACT_FIELDS[name]
+        path = outputs.get(target) or ""
+        if _existing_file(out_dir, path):
+            defaults[name] = path
+        elif outputs.get("manuscript"):
+            defaults[name] = "result.json"
+            notes.setdefault(
+                name, "默认字段 %s 的产物未生成，已指向存在的兜底文件 result.json" % name)
+    if defaults:
+        defaults["summary"] = result.get("summary", "")
+        defaults["result"] = "result.json"
+        if outputs.get("manuscript_docx"):
+            defaults["manuscript_docx"] = outputs["manuscript_docx"]
+    for name, value in defaults.items():
+        if name in STRUCTURAL_RESULT_FIELDS:
+            continue
+        if not result.get(name):
+            result[name] = value
+
+    # 2) contract fields win over the defaults
+    for field in fields:
+        key = _contract_key(field)
+        if field in STRUCTURAL_RESULT_FIELDS or key in STRUCTURAL_RESULT_FIELDS:
+            notes[field] = ("output_contract 字段与 result.json 固定结构字段 %s 同名，"
+                            "保留结构化值，实际产物见 outputs" % key)
+            mapping[field] = "<structural:%s>" % key
+            continue
+        if key in ("case_id", "id") or field == "case_id":
+            result[field] = result.get("case_id", "")
+            mapping[field] = "case_id"
+            continue
+        if key == "state" or "状态" in str(field):
+            result[field] = (result.get("status") or {}).get("state", "partial")
+            mapping[field] = "status.state"
+            continue
+        if key in ("summary", "abstract") or any(
+                term in str(field) for term in ("摘要", "总结", "概述")):
+            result[field] = result.get("summary", "")
+            mapping[field] = "summary（文本，非路径）"
+            continue
+
+        target = map_contract_field(field, outputs)
+        path = outputs.get(target) if target else ""
+        if not _existing_file(out_dir, path):
+            reason = ("无法唯一映射到已生成的产物" if not target
+                      else "映射目标 %s 不存在" % path)
+            path = _fallback_path(outputs, out_dir)
             unmapped.append(field)
-        values[field] = value
-    if fields:
-        result["contract"] = values
-        if unmapped:
-            result["contract_unmapped"] = unmapped
+            notes[field] = "%s，已指向存在的兜底文件 %s" % (reason, path)
+        result[field] = path
+        mapping[field] = path
+
+    result["contract"] = mapping
+    result["contract_notes"] = notes
+    result["contract_unmapped"] = unmapped
     return result
 
 

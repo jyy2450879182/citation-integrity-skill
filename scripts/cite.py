@@ -23,6 +23,8 @@ import argparse
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
 import traceback
 
@@ -33,9 +35,15 @@ import cite_core as C
 import cite_ops as O
 import cite_render as R
 
-MANUSCRIPT_EXT = {".md", ".markdown", ".tex", ".txt", ".docx"}
+MANUSCRIPT_EXT = {".md", ".markdown", ".tex", ".txt", ".docx", ".pdf"}
 LIBRARY_EXT = {".bib", ".bibtex", ".ris", ".enw", ".nbib", ".json"}
-PRIORITY = {".md": 0, ".markdown": 0, ".tex": 1, ".docx": 2, ".txt": 3, ".json": 4}
+PRIORITY = {".md": 0, ".markdown": 0, ".tex": 1, ".docx": 2, ".pdf": 3,
+            ".txt": 4, ".json": 5}
+CONTRACT_FILE_EXTS = R.CONTRACT_FILE_EXTS
+
+
+class PDFUnavailable(RuntimeError):
+    """Raised when no PDF reader can produce text -- never faked."""
 
 
 # ---------------------------------------------------------------------------
@@ -53,25 +61,150 @@ def read_text(path):
         return handle.read().decode("utf-8", "replace")
 
 
+def docx_zip_text(path):
+    """Read .docx text without python-docx (OOXML is a zip of XML)."""
+    import xml.etree.ElementTree as ET
+    import zipfile
+
+    try:
+        with zipfile.ZipFile(path) as archive:
+            payload = archive.read("word/document.xml")
+    except (KeyError, OSError, zipfile.BadZipFile) as exc:
+        raise RuntimeError(
+            "无法读取 .docx（没有 python-docx，且不是有效的 OOXML 包）：%s" % exc)
+    root = ET.fromstring(payload)
+    ns = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+    paragraphs = []
+    for para in root.iter(ns + "p"):
+        pieces = []
+        for node in para.iter():
+            if node.tag == ns + "t" and node.text:
+                pieces.append(node.text)
+            elif node.tag == ns + "tab":
+                pieces.append("\t")
+            elif node.tag == ns + "br":
+                pieces.append("\n")
+        text = "".join(pieces).strip()
+        if text:
+            paragraphs.append(text)
+    return "\n\n".join(paragraphs)
+
+
 def docx_to_text(path):
+    """Return ``(text, engine)``; degrades to pure-stdlib OOXML parsing."""
     try:
         import docx  # python-docx, optional
     except ImportError:
-        raise RuntimeError("读取 .docx 需要 python-docx；请改传 Markdown/LaTeX 版本")
-    document = docx.Document(path)
+        return docx_zip_text(path), "stdlib-ooxml"
+    try:
+        document = docx.Document(path)
+    except Exception:
+        return docx_zip_text(path), "stdlib-ooxml"
     parts = [p.text for p in document.paragraphs]
     for table in document.tables:
         for row in table.rows:
             cells = [cell.text.strip() for cell in row.cells]
             if any(cells):
                 parts.append("\t".join(cells))
-    return "\n\n".join(part for part in parts if part.strip())
+    return "\n\n".join(part for part in parts if part.strip()), "python-docx"
+
+
+# ---------------------------------------------------------------------------
+# PDF input (optional readers, strict fallback order, never fabricated)
+# ---------------------------------------------------------------------------
+
+def pdf_fitz(path):
+    import fitz  # PyMuPDF
+
+    document = fitz.open(path)
+    try:
+        return "\n".join(page.get_text("text") for page in document)
+    finally:
+        try:
+            document.close()
+        except Exception:
+            pass
+
+
+def pdf_pdfplumber(path):
+    import pdfplumber
+
+    parts = []
+    with pdfplumber.open(path) as document:
+        for page in document.pages:
+            parts.append(page.extract_text() or "")
+    return "\n".join(parts)
+
+
+def pdf_pypdf(path):
+    from pypdf import PdfReader
+
+    reader = PdfReader(path)
+    return "\n".join((page.extract_text() or "") for page in reader.pages)
+
+
+def pdf_pdftotext(path):
+    exe = shutil.which("pdftotext")
+    if not exe:
+        raise PDFUnavailable("pdftotext 不在 PATH 中")
+    proc = subprocess.run([exe, "-layout", path, "-"], stdout=subprocess.PIPE,
+                          stderr=subprocess.PIPE, timeout=120)
+    if proc.returncode != 0:
+        raise PDFUnavailable("pdftotext 退出码 %d：%s" % (
+            proc.returncode, proc.stderr.decode("utf-8", "replace")[-200:]))
+    return proc.stdout.decode("utf-8", "replace")
+
+
+def available_pdf_providers():
+    """PDF readers in fallback order; only importable/installed ones are kept."""
+    providers = []
+    for name, reader, module in (
+        ("fitz", pdf_fitz, "fitz"),
+        ("pdfplumber", pdf_pdfplumber, "pdfplumber"),
+        ("pypdf", pdf_pypdf, "pypdf"),
+    ):
+        try:
+            __import__(module)
+        except Exception:
+            continue
+        providers.append((name, reader))
+    if shutil.which("pdftotext"):
+        providers.append(("pdftotext", pdf_pdftotext))
+    return providers
+
+
+def pdf_to_text(path, providers=None):
+    """Extract text, trying fitz -> pdfplumber -> pypdf -> pdftotext.
+
+    Returns ``(text, engine)``.  Raises :class:`PDFUnavailable` when no reader
+    is installed or none finds a text layer: a scanned PDF is reported as
+    failed, never replaced by invented text.
+    """
+    providers = available_pdf_providers() if providers is None else providers
+    errors = []
+    for name, reader in providers:
+        try:
+            text = reader(path)
+        except Exception as exc:
+            errors.append("%s: %s" % (name, exc))
+            continue
+        if text and text.strip():
+            return text, name
+        errors.append("%s: 未提取到文字" % name)
+    if not providers:
+        raise PDFUnavailable(
+            "没有可用的 PDF 解析器（依次尝试 fitz / pdfplumber / pypdf / pdftotext）；"
+            "请安装其中之一，或先把 PDF 转成 Markdown/LaTeX/文本")
+    raise PDFUnavailable(
+        "PDF 没有可提取的文字层（可能是扫描件，需先 OCR 再提交）："
+        + "；".join(errors[:4]))
 
 
 def load_case(case_path):
     if case_path and os.path.isfile(case_path):
         try:
-            return json.loads(read_text(case_path))
+            data = json.loads(read_text(case_path))
+            return data if isinstance(data, dict) else {}
         except Exception:
             return {}
     return {}
@@ -91,28 +224,39 @@ def resolve_candidate(raw, bases):
 
 
 def collect_declared_paths(case, case_path):
+    """Return ([(absolute_path, key_hint)], bases) for strings in case.json."""
     bases = []
     if case_path:
         bases.append(os.path.dirname(os.path.abspath(case_path)))
     bases += ["/input", os.path.join(os.getcwd(), "input"), os.getcwd()]
-    found = []
+    found, seen = [], {}
 
-    def walk(node):
+    def walk(node, hint=""):
         if isinstance(node, dict):
-            for value in node.values():
-                walk(value)
+            for key, value in node.items():
+                walk(value, (hint + " " + str(key)).strip())
         elif isinstance(node, list):
             for value in node:
-                walk(value)
+                walk(value, hint)
         elif isinstance(node, str):
             lowered = node.lower()
             if any(lowered.endswith(ext) for ext in MANUSCRIPT_EXT | LIBRARY_EXT):
                 path = resolve_candidate(node, bases)
-                if path and path != os.path.abspath(case_path or ""):
-                    found.append(path)
+                if path and path != os.path.abspath(case_path or "") and path not in seen:
+                    seen[path] = hint
+                    found.append((path, hint))
 
     walk(case)
     return found, bases
+
+
+#: case.json keys naming the actual manuscript, so paper.pdf beats task.md
+MANUSCRIPT_HINT_RE = re.compile(
+    r"(manuscript|paper|draft|article|document|source|正文|稿件|论文|手稿|原稿)", re.I)
+#: aux files that may be declared in case.json but are never the manuscript
+AUX_NAME_RE = re.compile(
+    r"^(?:task|readme|brief|instructions?|guidelines?|notes?|case)\.(?:md|markdown|txt)$",
+    re.I)
 
 
 def scan_dirs(bases):
@@ -159,7 +303,8 @@ def looks_like_library(path):
 
 def discover(case, case_path):
     declared, bases = collect_declared_paths(case, case_path)
-    candidates = list(dict.fromkeys(declared))
+    hints = {path: hint for path, hint in declared}
+    candidates = list(dict.fromkeys(path for path, _ in declared))
     if not candidates:
         # prefer the case directory and /input; only fall back to cwd when they
         # contain nothing, so an unrelated README in the working dir is not
@@ -174,7 +319,25 @@ def discover(case, case_path):
             libraries.append(path)
         elif ext in MANUSCRIPT_EXT:
             manuscripts.append(path)
-    manuscripts.sort(key=lambda p: (PRIORITY.get(os.path.splitext(p)[1].lower(), 9), -os.path.getsize(p)))
+    if not manuscripts:
+        # case.json may declare only the bibliography: look for the manuscript
+        # next to it and in /input (never a bare cwd README)
+        for path in scan_dirs([b for b in bases[:3] if b]):
+            if path in candidates:
+                continue
+            ext = os.path.splitext(path)[1].lower()
+            if looks_like_library(path):
+                libraries.append(path)
+            elif ext in MANUSCRIPT_EXT:
+                candidates.append(path)
+                manuscripts.append(path)
+    # a case.json key such as "manuscript" / "稿件" is stronger evidence than
+    # the extension; task.md / README.md are never picked while a hint matches
+    manuscripts.sort(key=lambda p: (
+        0 if MANUSCRIPT_HINT_RE.search(hints.get(p, "")) else 1,
+        1 if AUX_NAME_RE.match(os.path.basename(p)) else 0,
+        PRIORITY.get(os.path.splitext(p)[1].lower(), 9),
+        -os.path.getsize(p)))
     unique_libs = []
     for path in libraries:
         if path not in unique_libs:
@@ -190,6 +353,8 @@ def detect_format(path):
         return "latex"
     if ext == ".docx":
         return "docx"
+    if ext == ".pdf":
+        return "pdf"
     return "text"
 
 
@@ -280,26 +445,31 @@ def support_report(doc, ledger, decisions):
 
 
 def write_docx(path, text):
+    """Write *path*; return ``(ok, reason)`` so a missing lib never aborts."""
     try:
         import docx
     except ImportError:
-        return False
-    document = docx.Document()
-    for block in text.split("\n\n"):
-        block = block.strip()
-        if not block:
-            continue
-        if block.startswith("#"):
-            document.add_heading(block.lstrip("#").strip(), level=min(3, block.count("#")))
-        else:
-            document.add_paragraph(block)
-    document.save(path)
-    return True
+        return False, "python-docx 不可用，已跳过 .docx 输出（Markdown 稿仍可用）"
+    try:
+        document = docx.Document()
+        for block in text.split("\n\n"):
+            block = block.strip()
+            if not block:
+                continue
+            if block.startswith("#"):
+                document.add_heading(block.lstrip("#").strip(), level=min(3, block.count("#")))
+            else:
+                document.add_paragraph(block)
+        document.save(path)
+    except Exception as exc:
+        return False, "生成 .docx 失败：%s；Markdown 稿仍可用" % exc
+    return True, ""
 
 
 def result_paths(out_dir):
     return {
         "manuscript": "",
+        "manuscript_docx": "",
         "references": "references.md",
         "bibliography": "references.bib",
         "ledger": "ledger.json",
@@ -307,7 +477,24 @@ def result_paths(out_dir):
         "verification": "verification.json",
         "report": "report.md",
         "result": "result.json",
+        "check": "check.json",
     }
+
+
+def failed_result(out_dir, case, case_id, notes, candidates=None):
+    """Write an honest failed result.json (contract fields still mapped)."""
+    result = {
+        "case_id": case_id,
+        "status": {"state": "failed", "notes": list(notes)},
+        "outputs": {},
+        "evidence": [],
+        "uncertainties": list(notes),
+    }
+    if candidates:
+        result["candidates_found"] = candidates
+    R.apply_contract(result, case, {"result": "result.json"}, out_dir=out_dir)
+    R.write_json(os.path.join(out_dir, "result.json"), result)
+    return result
 
 
 def run(case_path, out_dir, mode="apply", decisions_path=None, style=None,
@@ -337,29 +524,35 @@ def run(case_path, out_dir, mode="apply", decisions_path=None, style=None,
                      and looks_like_library(p)]
     warnings, uncertainties = [], []
     if not manuscripts:
-        result = {
-            "case_id": case_id,
-            "status": {"state": "failed", "notes": ["没有找到可读的稿件文件"]},
-            "outputs": {},
-            "candidates_found": all_paths,
-        }
-        R.write_json(os.path.join(out_dir, "result.json"), result)
+        result = failed_result(out_dir, case, case_id,
+                               ["没有找到可读的稿件文件"], all_paths)
         return 2, result
 
     manuscript_path = manuscripts[0]
     fmt = detect_format(manuscript_path)
+    doc_format = fmt
+    source = {"manuscript_format": fmt}
     if fmt == "docx":
         try:
-            text = docx_to_text(manuscript_path)
+            text, docx_engine = docx_to_text(manuscript_path)
         except Exception as exc:
-            result = {"case_id": case_id,
-                      "status": {"state": "failed", "notes": [str(exc)]}, "outputs": {}}
-            R.write_json(os.path.join(out_dir, "result.json"), result)
-            return 2, result
+            return 2, failed_result(out_dir, case, case_id, [str(exc)], all_paths)
         doc_format = "markdown"
+        source["docx_reader"] = docx_engine
+        if docx_engine != "python-docx":
+            warnings.append(
+                "未安装 python-docx，已用标准库读取 .docx 文本（样式/批注不可见）")
+    elif fmt == "pdf":
+        try:
+            text, pdf_engine = pdf_to_text(manuscript_path)
+        except Exception as exc:
+            return 2, failed_result(out_dir, case, case_id, [str(exc)], all_paths)
+        doc_format = "markdown"
+        source["pdf_reader"] = pdf_engine
+        warnings.append(
+            "PDF 文本由 %s 提取，版面/公式/表格可能失真，请人工核对" % pdf_engine)
     else:
         text = read_text(manuscript_path)
-        doc_format = fmt
 
     doc = C.parse_manuscript(text, doc_format)
     if doc["stats"]["chars"] == 0:
@@ -441,8 +634,22 @@ def run(case_path, out_dir, mode="apply", decisions_path=None, style=None,
     man_path = os.path.join(out_dir, man_name)
     with open(man_path, "w", encoding="utf-8") as handle:
         handle.write(new_text)
+
+    outputs = result_paths(out_dir)
+    outputs["manuscript"] = man_name
+    outputs["references"] = "references.md"
+    outputs["check"] = "check.json"
+    output_notes = []
     if fmt == "docx":
-        write_docx(os.path.join(out_dir, "manuscript_edited.docx"), new_text)
+        docx_name = "manuscript_edited.docx"
+        docx_ok, docx_reason = write_docx(os.path.join(out_dir, docx_name), new_text)
+        if docx_ok:
+            outputs["manuscript_docx"] = docx_name
+        else:
+            output_notes.append(docx_reason)
+            warnings.append(docx_reason)
+    if not outputs.get("manuscript_docx"):
+        outputs.pop("manuscript_docx", None)
 
     ref_lines, order = R.render_reference_list(ledger, chosen_style, chosen_target)
     with open(os.path.join(out_dir, "references.md"), "w", encoding="utf-8") as handle:
@@ -454,11 +661,6 @@ def run(case_path, out_dir, mode="apply", decisions_path=None, style=None,
     if not check["ok"]:
         warnings.extend(check["problems"])
         uncertainties.extend(check["problems"])
-
-    outputs = result_paths(out_dir)
-    outputs["manuscript"] = man_name
-    outputs["references"] = "references.md"
-    outputs["check"] = "check.json"
 
     status_state = "ok"
     if warnings or rejected or not check["ok"]:
@@ -489,19 +691,22 @@ def run(case_path, out_dir, mode="apply", decisions_path=None, style=None,
         candidates=candidates, summary=summary,
     )
     result["support"] = support
+    result["evidence"] = support
     result["metrics"]["review_required"] = len(review_needed)
     result["check"] = check
-    result["source"] = {
-        "manuscript": os.path.basename(manuscript_path),
-        "libraries": [os.path.basename(p) for p in libraries],
-        "manuscript_format": fmt,
-        "style": chosen_style,
-        "target": chosen_target,
-        "mode": mode,
-    }
-    result = R.apply_contract(result, case, outputs)
+    if output_notes:
+        result["output_notes"] = output_notes
+    result["source"] = dict(
+        source,
+        manuscript=os.path.basename(manuscript_path),
+        libraries=[os.path.basename(p) for p in libraries],
+        style=chosen_style,
+        target=chosen_target,
+        mode=mode,
+    )
 
-    R.write_json(os.path.join(out_dir, "result.json"), result)
+    # artifacts first: an unmapped contract field must fall back to a file that
+    # already exists (report.md / references.md / result.json)
     R.write_json(os.path.join(out_dir, "check.json"), check)
     R.write_json(os.path.join(out_dir, "verification.json"), verification)
     R.write_json(os.path.join(out_dir, "changes.json"), changes)
@@ -516,6 +721,8 @@ def run(case_path, out_dir, mode="apply", decisions_path=None, style=None,
     })
     write_report(out_dir, case_id, doc, ledger, verification, support, changes,
                  uncertainties, chosen_style, chosen_target, check, summary)
+    result = R.apply_contract(result, case, outputs, out_dir)
+    R.write_json(os.path.join(out_dir, "result.json"), result)
     return (0 if status_state == "ok" else 1), result
 
 
@@ -603,14 +810,34 @@ def check_command(case_path, out_dir):
     case_id = str(case.get("case_id") or case.get("id") or "case")
     result_path = os.path.join(out_dir, "result.json")
     if not os.path.isfile(result_path):
-        print(json.dumps({"ok": False, "problems": ["result.json 不存在"]}, ensure_ascii=False))
+        print(json.dumps({"ok": False, "problems": ["result.json 不存在"]},
+                         ensure_ascii=False))
         return 1
-    result = json.loads(read_text(result_path))
-    man = result.get("outputs", {}).get("manuscript")
-    problems = []
+    try:
+        result = json.loads(read_text(result_path))
+    except Exception as exc:
+        print(json.dumps({"ok": False, "problems": ["result.json 无法解析：%s" % exc]},
+                         ensure_ascii=False))
+        return 1
+    if not isinstance(result, dict):
+        print(json.dumps({"ok": False, "problems": ["result.json 不是 JSON 对象"]},
+                         ensure_ascii=False))
+        return 1
+
+    problems, warnings = [], []
+    status = result.get("status") if isinstance(result.get("status"), dict) else {}
+    state = status.get("state")
+    if state not in ("ok", "partial", "failed"):
+        problems.append("status.state 非法：%r" % (state,))
+    elif state == "failed":
+        problems.append("status.state=failed：材料未成功解析，产物不可用")
+    checked_paths = set()
+    outputs = result.get("outputs") if isinstance(result.get("outputs"), dict) else {}
+    man = outputs.get("manuscript") or result.get("manuscript")
     if not man:
         problems.append("result.json 没有 manuscript 输出")
     else:
+        checked_paths.add(str(man).replace("\\", "/"))
         path = os.path.join(out_dir, man)
         if not os.path.isfile(path):
             problems.append("稿件输出不存在：%s" % man)
@@ -618,13 +845,41 @@ def check_command(case_path, out_dir):
             text = read_text(path)
             if "[待补]" in text or "TODO" in text:
                 problems.append("稿件中仍有占位符")
-    check = result.get("check") or {}
+
+    check = result.get("check") if isinstance(result.get("check"), dict) else {}
     problems.extend(check.get("problems") or [])
-    if os.path.isfile(case_path) and result.get("case_id") != case_id:
+    warnings.extend(check.get("warnings") or [])
+
+    # every top-level artifact-looking string must point at a real file: this is
+    # what makes the output_contract fields trustworthy
+    for field, value in result.items():
+        if not isinstance(value, str):
+            continue
+        if not value.lower().endswith(CONTRACT_FILE_EXTS):
+            continue
+        normalized = value.replace("\\", "/")
+        if normalized in checked_paths:
+            continue
+        checked_paths.add(normalized)
+        if not os.path.isfile(os.path.join(out_dir, value)):
+            problems.append(
+                "result.json 顶层字段 %s 指向的文件不存在：%s" % (field, value))
+
+    # every field declared by case.json.output_contract must be at the top level
+    for field in R.contract_fields(case):
+        if field not in result:
+            problems.append("result.json 缺少 output_contract 顶层字段：%s" % field)
+
+    if os.path.isfile(case_path) and str(result.get("case_id")) != case_id:
         problems.append("case_id 不一致：%s != %s" % (result.get("case_id"), case_id))
-    print(json.dumps({"ok": not problems, "problems": problems,
-                      "warnings": check.get("warnings", [])}, ensure_ascii=False, indent=2))
-    return 0 if not problems else 1
+
+    unique = []
+    for problem in problems:
+        if problem not in unique:
+            unique.append(problem)
+    print(json.dumps({"ok": not unique, "problems": unique, "warnings": warnings},
+                     ensure_ascii=False, indent=2))
+    return 0 if not unique else 1
 
 
 def main(argv=None):
@@ -685,12 +940,23 @@ def main(argv=None):
     except Exception as exc:
         try:
             os.makedirs(args.out, exist_ok=True)
-            R.write_json(os.path.join(args.out, "result.json"), {
-                "case_id": "unknown",
-                "status": {"state": "failed", "notes": [str(exc)]},
+            case = load_case(args.case)
+            case_id = str(case.get("case_id") or case.get("id") or
+                          (os.path.splitext(os.path.basename(args.case))[0]
+                           if args.case else "case"))
+            payload = {
+                "case_id": case_id,
+                "status": {"state": "failed",
+                           "notes": ["运行异常：%s" % exc]},
+                "outputs": {},
+                "evidence": [],
+                "uncertainties": ["运行异常：%s" % exc],
                 "traceback": traceback.format_exc()[-4000:],
-            })
-        except OSError:
+            }
+            payload = R.apply_contract(payload, case, {"result": "result.json"},
+                                       args.out)
+            R.write_json(os.path.join(args.out, "result.json"), payload)
+        except Exception:
             pass
         print("failed: %s" % exc, file=sys.stderr)
         return 2

@@ -29,6 +29,8 @@
 
 ## result.json
 
+固定字段：`case_id`、`status`、`outputs`、`evidence`、`uncertainties`；扩展字段：`summary`、`metrics`、`reference_entries`、`citations`、`support`、`verification`、`duplicates`、`changes`、`warnings`、`claim_candidates`、`check`、`source`、`contract`、`contract_notes`、`contract_unmapped`、`output_notes`。**顶层还会出现默认产物字段和 `case.json.output_contract` 的每个字段名。**
+
 ```json
 {
   "case_id": "case-001",
@@ -36,12 +38,14 @@
   "summary": "中文摘要",
   "outputs": {
     "manuscript": "manuscript_edited.md",
+    "manuscript_docx": "manuscript_edited.docx",
     "references": "references.md",
     "bibliography": "references.bib",
     "ledger": "ledger.json",
     "changes": "changes.json",
     "report": "report.md",
     "check": "check.json",
+    "verification": "verification.json",
     "result": "result.json"
   },
   "metrics": {
@@ -49,7 +53,7 @@
     "citations_total": 9, "citations_inserted": 1,
     "duplicate_clusters": 1, "missing_entries": 0, "review_required": 6
   },
-  "references": [
+  "reference_entries": [
     {"number": 1, "id": "gilmer2017", "key": "gilmer2017", "title": "...",
      "year": "2017", "type": "inproceedings", "doi": "", "formatted": "..."}
   ],
@@ -60,6 +64,10 @@
   "support": [
     {"sentence_id": "p003.s01", "sentence": "...", "key": "gilmer2017",
      "score": 0.0, "verdict": "cannot_assess", "reason": "...", "source": "heuristic"}
+  ],
+  "evidence": [
+    {"sentence_id": "p003.s01", "sentence": "...", "key": "gilmer2017",
+     "verdict": "cannot_assess", "reason": "...", "source": "heuristic"}
   ],
   "verification": [
     {"id": "gilmer2017", "key": "gilmer2017", "doi": "", "state": "unverified",
@@ -84,16 +92,43 @@
   "source": {"manuscript": "manuscript.md", "libraries": ["library.bib"],
              "manuscript_format": "markdown", "style": "numeric",
              "target": "gbt7714-2015", "mode": "apply"},
+  "output_notes": ["python-docx 不可用，已跳过 .docx 输出（Markdown 稿仍可用）"],
+  "manuscript": "manuscript_edited.md",
+  "references": "references.md",
+  "change_log": "changes.json",
+  "result": "result.json",
   "contract": {"字段名": "产物路径"},
+  "contract_notes": {"字段名": "无法映射的原因与兜底文件"},
   "contract_unmapped": ["无法映射的字段"]
 }
 ```
+
+`manuscript`、`references`、`change_log`、`result` 是默认产物字段：即使 `case.json` 没有 `output_contract` 也会写（存在真实产物时）；`summary` 是摘要文本，不是路径。结构化文献条目在 `reference_entries`，顶层 `references` 始终是文献表**文件路径**。
+
+### output_contract 映射
+
+`output_contract` 可为 dict（键为字段名）或 list（字符串或含 `name/field/key/output/id` 的对象）。每个字段名**直接写到 `result.json` 顶层**：
+
+| 字段名关键词 | 指向 |
+|---|---|
+| `verif` / `校验` / `核验` | `verification.json` |
+| `bibliograph` / `reference` / `bib` / `ref` / `文献` / `引用` | `references.md` |
+| `manuscript` / `draft` / `paper` / `article` / `document` / `text` / `稿件` / `正文` / `论文` | `manuscript_edited.md`（或 `.tex` / `.txt`） |
+| `ledger` / `账本` | `ledger.json` |
+| `change` / `diff` / `log` / `修改` / `改动` / `变动` | `changes.json` |
+| `check` / `自检` | `check.json` |
+| `report` / `报告` | `report.md` |
+| `result` / `json` / `结果` / `数据` | `result.json` |
+| `summary` / `abstract` / `摘要` / `总结` | `summary` 文本（不是路径） |
+| `status` / `状态`（与固定字段同名） | 保留结构化 `status`，冲突写入 `contract_notes` |
+
+无法映射或目标文件不存在 → 指向存在的兜底文件（`report.md`，否则 `result.json`），并写入 `contract_unmapped` 与 `contract_notes`，**不写 `null`**。契约字段与固定结构字段（`status`、`outputs`、`evidence`、`uncertainties`）同名时保留结构化值，冲突同样写入 `contract_notes`。
 
 `status.state`：
 
 - `ok`：产物通过自检，没有结构性告警；
 - `partial`：有解析告警、被拒决策、缺失条目或 `suspect` 条目，但产物仍可用；
-- `failed`：找不到/读不了稿件，只有 `result.json`。
+- `failed`：找不到/读不了稿件（含 `.pdf` 无可用解析器或无文字层），只有 `result.json`。
 
 `support.verdict` 与 `source` 必须成对阅读：`source=heuristic` 表示词面证据，`source=agent` 表示人工/Agent 判断。
 
@@ -149,4 +184,8 @@
 {"ok": true, "problems": [], "warnings": []}
 ```
 
-`problems` 非空即 `ok=false`：正文缺号、正文出现文献表外编号、文献表重复 DOI。
+`problems` 非空即 `ok=false`：正文缺号、正文出现文献表外编号、文献表重复 DOI，以及以下契约检查：
+
+- `result.json` 顶层任何以 `.md/.markdown/.json/.txt/.docx/.tex` 结尾的字符串必须指向输出目录中真实存在的文件；
+- `case.json.output_contract` 声明的每个字段必须出现在 `result.json` 顶层；
+- `case_id` 必须与 `case.json` 一致。

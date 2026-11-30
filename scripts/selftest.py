@@ -3,13 +3,15 @@
 """End-to-end self test for citation-integrity.
 
 Runs the real CLI as a subprocess (the same way the evaluation agent will),
-on a fixed demo and on five synthetic cases.  It checks behaviour, not prose:
+on a fixed demo and on six synthetic cases.  It checks behaviour, not prose:
 
 * the rendered manuscript and the rebuilt list agree (check.json ok);
 * inserting a citation cascades the numbering of later citations;
 * author-year manuscripts keep their markers and sort the list;
 * an explicit merge block splits a duplicate cluster;
 * invalid decisions are rejected visibly, never silently applied;
+* an `output_contract` is copied to result.json top level (with a fallback for
+  unmapped fields) and `check` accepts it;
 * every supported bibliography format parses into the same fields.
 
 Exit code 0 means every assertion passed.
@@ -87,6 +89,50 @@ def case_demo(root):
     check("demo: reference list has five entries",
           read(os.path.join(out, "references.md")).count("[") >= 5)
     return result
+
+
+def case_contract(root):
+    """auto with a real case.json contract: fields at top level, check passes."""
+    base = os.path.join(root, "contract")
+    out = os.path.join(base, "out")
+    case = os.path.join(base, "case.json")
+    write(case, json.dumps({
+        "case_id": "demo-contract",
+        "output_contract": {
+            "manuscript": "主稿件",
+            "references": "文献表",
+            "change_log": "改动记录",
+            "figure_list": "图像清单（本 Skill 不产出）",
+        },
+    }, ensure_ascii=False))
+    proc = run_cli(["auto", "--case", case,
+                    "--manuscript", os.path.join(DEMO, "manuscript.md"),
+                    "--library", os.path.join(DEMO, "library.bib"),
+                    "--out", out])
+    check("contract: auto runs without decisions",
+          proc.returncode in (0, 1), proc.stderr[-300:])
+    path = os.path.join(out, "result.json")
+    if not os.path.isfile(path):
+        check("contract: result.json exists", False, proc.stdout[-300:])
+        return
+    result = load(path)
+    check("contract: fields are at the top level",
+          result.get("manuscript") == "manuscript_edited.md"
+          and result.get("references") == "references.md"
+          and result.get("change_log") == "changes.json"
+          and result.get("result") == "result.json",
+          json.dumps({k: result.get(k) for k in ("manuscript", "references",
+                                                 "change_log", "result", "summary")},
+                     ensure_ascii=False))
+    fallback = result.get("figure_list")
+    check("contract: unmapped field points at an existing file",
+          bool(fallback) and os.path.isfile(os.path.join(out, fallback)),
+          str(fallback))
+    check("contract: fallback is explained in contract_notes",
+          "figure_list" in (result.get("contract_notes") or {}),
+          json.dumps(result.get("contract_notes"), ensure_ascii=False))
+    proc = run_cli(["check", "--case", case, "--out", out])
+    check("contract: check exits 0", proc.returncode == 0, proc.stdout[-400:])
 
 
 def case_cascade(root):
@@ -226,6 +272,7 @@ def main():
             check("demo files exist", False, DEMO)
         else:
             case_demo(root)
+            case_contract(root)
             case_merge_block(root)
             case_bad_decisions(root)
         case_cascade(root)

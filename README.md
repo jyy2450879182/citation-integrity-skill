@@ -42,22 +42,20 @@ cd citation-integrity-skill
 python3 scripts/selftest.py
 ```
 
-要求 Python ≥ 3.9。仅处理 `.docx` 时需要 `python-docx`（可选）。
+要求 Python ≥ 3.9。`.docx` 读写需要 `python-docx`（可选；缺失时输入用标准库读 OOXML、输出跳过并注明）；`.pdf` 需要 fitz / pdfplumber / pypdf / `pdftotext` 之一（可选；全缺或无文字层则明确报 `failed`）。
 
 ## 快速开始
 
 ```bash
-# 1) 审计：不改原稿
+# 零决策兜底（评测最短路径）：不需要 decisions.json，产出全套文件
+python3 scripts/cite.py auto --case /input/case.json --out /app/output
+python3 scripts/cite.py check --case /input/case.json --out /app/output
+
+# 提质路径：先审计，再让 Agent 写决策
 python3 scripts/cite.py audit --case examples/demo/manuscript.md --out work
-
-# 2) 看 work/brief.md，把判断写进 work/decisions.json
-#    （示例见 examples/demo/decisions.example.json）
-
-# 3) 应用 + 渲染
+# 看 work/brief.md，把判断写进 work/decisions.json（示例见 examples/demo/decisions.example.json）
 python3 scripts/cite.py apply --case examples/demo/manuscript.md \
         --decisions examples/demo/decisions.example.json --out out
-
-# 4) 自检
 python3 scripts/cite.py check --out out
 ```
 
@@ -108,26 +106,27 @@ library.bib   ─┼─▶ parse ─▶ entries + citations + offsets
 
 | 输入 | 说明 |
 |---|---|
-| 稿件 | Markdown、LaTeX、纯文本、DOCX（可选 python-docx） |
+| 稿件 | Markdown、LaTeX、纯文本、DOCX（可选 python-docx，缺失时标准库读 OOXML）、PDF（可选 fitz/pdfplumber/pypdf/pdftotext） |
 | 引用标记 | `[1]`、`[1,3-5]`、`[@key]`、`\cite{a,b}`、`(Smith, 2020)` |
 | 文献库 | BibTeX、RIS、CSL-JSON、EndNote、PubMed NBIB、GB/T 纯文本列表 |
-| 输出 | GB/T 7714-2015（顺序编码制）、APA 7、BibTeX |
+| 输出 | GB/T 7714-2015（顺序编码制）、APA 7、BibTeX；输入为 DOCX 时额外产出 DOCX |
 
 ## 质量保证
 
 ```bash
-python3 -m unittest discover -s tests -v   # 27 unit tests
-python3 scripts/selftest.py               # 25 end-to-end assertions
+python3 -m unittest discover -s tests -v   # 48 unit tests
+python3 scripts/selftest.py               # 30 end-to-end assertions
 ```
 
-自测覆盖：演示案例全流程、插入后编号连锁、著者—出版年样式、合并阻断、非法决策被拒、六种文献格式解析。CI 在 Python 3.9 / 3.11 / 3.12 上跑同一套测试。
+自测覆盖：演示案例全流程、`output_contract` 顶层映射、插入后编号连锁、著者—出版年样式、合并阻断、非法决策被拒、六种文献格式解析。CI 在 Python 3.9 / 3.11 / 3.12 上跑同一套测试。
 
 `check` 会重新解析渲染后的成品，验证：
 
 - 每个正文编号都能在文献表中找到；
 - 文献表里每条被引条目都在正文出现；
 - 编号从 1 开始连续；
-- 文献表没有重复 DOI。
+- 文献表没有重复 DOI；
+- `result.json` 顶层契约字段指向的文件真实存在，且 `case.json.output_contract` 的字段都在顶层。
 
 ## 目录
 
@@ -146,8 +145,9 @@ examples/demo/            可复现的最小案例（非正式答案）
 ## 已知限制
 
 - 论断—来源判断是**词面证据**（含中英概念桥），不是语义蕴含；报告会标注 `method` 与 `source`，可用 `claim_verdicts` 覆盖。
-- 扫描件与图片中的文献不解析；需先 OCR。
-- DOCX 输出保留段落文本与标题层级，不保留复杂样式、批注与修订。
+- 扫描件与图片中的文献不解析；需先 OCR。`.pdf` 只取文字层，公式与版面结构不还原。
+- DOCX 输出保留段落文本与标题层级，不保留复杂样式、批注与修订；`python-docx` 缺失时跳过 DOCX 输出并写入 `result.json` 的 `output_notes`。
+- `result.json` 顶层 `references` 是文献表路径，结构化条目在 `reference_entries`。
 - LaTeX 的编号由编译器决定，`check` 不做数字连续性检查。
 - 文末列表之后的附录会被视为文献表的一部分；结构特殊时请显式指定裁剪后的稿件。
 
